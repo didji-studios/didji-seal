@@ -94,16 +94,84 @@ public enum SealedRecordKind: UInt8, Sendable, CaseIterable {
     case thing = 28
     /// The access log as iCloud holds it: when the vault was last opened and
     /// on what, with the names its owner gave each device. One a vault, under
-    /// a fixed id, sealed since 17 November 2026 (the fourth code review,
-    /// A119). See `VaultAccessSnapshot.sealContext`.
+    /// a fixed id, sealed since 17 November 2026.
+    /// See `VaultAccessSnapshot.sealContext`.
     case accessLog = 29
     /// Collaborative editing: one change somebody made to a record shared
     /// with them, waiting to reach its owner; one answer the owner's Didji
     /// gave; or one change that was not kept, until seen. Each its own small
     /// record, never a list inside the connection record, so two devices
-    /// adding one at once never lose the other's (the owner's decision of 22
-    /// November 2026, option A). See docs/collaborative-editing-brief.md.
+    /// adding one at once never lose the other's.
+    /// See docs/collaborative-editing-brief.md.
     case sharedChange = 30
+    /// Lists (on screen Whiteboard), added 28 November 2026: a list. Its
+    /// entries are records of their own, never inside it, so two phones
+    /// ticking one list cannot lose one another's ticks. See
+    /// docs/lists-brief.md, section 10.
+    case list = 31
+    /// One thing on a list, or on none: still to do, or in the trolley.
+    case listEntry = 32
+    /// One done line: an entry as it was when it was ticked. Written once
+    /// and never sealed again; read only when what has been done is asked
+    /// for, and proved then.
+    case listDone = 33
+    /// What has been bought before, for suggestions and aisles: one a vault.
+    case listKnowledge = 34
+    /// The space's owner's card, added 3 December 2026: their picture and,
+    /// where they tick them, a phone number and an email address, for the
+    /// one person the space is for. One a space, under the space's key, its
+    /// id made from the space's. See `SpaceOwnerCard` and "The sharer's card
+    /// on the other side" in docs/shared-vaults-brief.md.
+    case spaceOwnerCard = 35
+    /// A shared list, added 4 December 2026: one thing on a list somebody
+    /// shares, in that list's own store and zone, under the list's own key.
+    /// Its parent is the list, so it cannot be moved onto another. See
+    /// docs/lists-brief.md, section 9.4.
+    case sharedListEntry = 36
+    /// One done line of a shared list, under the list's key, its parent the
+    /// list. Written once, as a vault's done line is.
+    case sharedListDone = 37
+    /// Medicine reminders, added 5 December 2026: one thing that happened
+    /// with somebody's medicines (a dose taken or skipped, a when-needed
+    /// dose, a pill box filled, a change to the supply, a note). Written once
+    /// and never sealed again, as a done line is; the person's record is
+    /// named inside the seal, not here, so a merge of two records can bring
+    /// it across. See docs/medicine-reminders-brief.md, section 4.3.
+    case medicineEvent = 38
+    /// Files on a Whiteboard thing, added 10 December 2026: a file's name,
+    /// type and size, bound to the thing it is on as its parent, so it cannot
+    /// be moved onto another thing. Sealed again (as a small thing) when a
+    /// repeating thing is ticked and its files go with that occurrence's
+    /// done line. See docs/lists-brief.md, section 18.1.
+    case listFileMetadata = 39
+    /// A file's bytes, bound to the file's own id and to nothing else, and
+    /// written once: never sealed again, so a tick that moves a file onto a
+    /// done line moves only its name (39). 41 and 42 are a shared list's.
+    case listFileData = 40
+    /// A file on a shared list's thing, added 10 December 2026: its name,
+    /// type and size, under the list's own key, bound to the thing it is on,
+    /// as 39 is in the vault. In the list's own store and zone, which a
+    /// member who may change the list writes too. See docs/lists-brief.md,
+    /// section 18.2.
+    case sharedListFileMetadata = 41
+    /// A shared list's file's bytes, under the list's key, bound to the
+    /// file's own id and written once, as 40 is in the vault.
+    case sharedListFileData = 42
+    /// A person's shared medicines, added 11 December 2026: one medicine, the
+    /// person's day, or who is told when a time is not ticked, in the share's
+    /// own store and zone under the share's own key. Its parent is the share,
+    /// so it cannot be moved into another share, and a member who may write
+    /// can never pass one off as a list's thing (36), nor one of those as
+    /// this. See docs/medicine-reminders-brief.md, section 15.1.
+    case sharedMedicine = 43
+    /// One thing that happened with a person's shared medicines (a dose taken
+    /// or skipped, a fill, a change to the supply, a note), under the share's
+    /// key, its parent the share. Written once, as 38 is in the vault.
+    case sharedMedicineEvent = 44
+    /// Which people's medicines shared with this vault this device has shown,
+    /// so it can say when one has gone (`MedicineShareNotes`): this device's
+    /// own, under the vault key, never in the store, iCloud or a backup.
+    case medicineShareNotes = 45
 }
 
 public struct SealContext: Equatable, Sendable {

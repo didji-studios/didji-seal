@@ -19,7 +19,8 @@ let package = Package(
         // not use it.
         .target(name: "DidjiBackupReader", dependencies: ["DidjiSeal"]),
         .executableTarget(name: "didji-open", dependencies: ["DidjiBackupReader", "DidjiSeal"]),
-        .testTarget(name: "DidjiSealTests", dependencies: ["DidjiSeal", "DidjiBackupReader"],
+        // didji-open too, so its tests can run the tool itself on a Mac.
+        .testTarget(name: "DidjiSealTests", dependencies: ["DidjiSeal", "DidjiBackupReader", "didji-open"],
                     resources: [.copy("vectors.json"), .copy("Fixtures")]),
     ]
 )

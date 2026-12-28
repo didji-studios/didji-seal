@@ -95,7 +95,7 @@ struct HostileSealTests {
     }
 }
 
-@Suite("The passcode, the password check and the emergency copy")
+@Suite("The passcode, the password check, the emergency copy and the medicine window")
 struct SmallerPiecesTests {
     /// RFC 7914, section 11: PBKDF2-HMAC-SHA256, "passwd", "salt", one round;
     /// the first 32 of its 64 bytes.
@@ -136,5 +136,19 @@ struct SmallerPiecesTests {
         var changed = sealed
         changed[changed.startIndex] ^= 1
         #expect(EmergencySeal.open(changed, using: key) == nil)
+    }
+
+    @Test func theMedicineWindowOpensOnlyAsItself() throws {
+        let key = SymmetricKey(size: .bits256)
+        let sealed = try #require(try MedicineWindowSeal.seal(Data("window".utf8), using: key))
+        #expect(MedicineWindowSeal.open(sealed, using: key) == Data("window".utf8))
+        #expect(MedicineWindowSeal.open(sealed, using: SymmetricKey(size: .bits256)) == nil)
+        // Neither an emergency copy nor a window can be passed off as the other.
+        #expect(EmergencySeal.open(sealed, using: key) == nil)
+        let emergency = try #require(try EmergencySeal.seal(Data("cards".utf8), using: key))
+        #expect(MedicineWindowSeal.open(emergency, using: key) == nil)
+        var changed = sealed
+        changed[changed.startIndex] ^= 1
+        #expect(MedicineWindowSeal.open(changed, using: key) == nil)
     }
 }

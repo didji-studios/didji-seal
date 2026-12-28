@@ -11,17 +11,23 @@ big-endian unless a section says otherwise. UUIDs are their 16 bytes in RFC 4122
 
 ## 1. Keys
 
-Every key is 32 random bytes from the system's secure random source
-(`SymmetricKey(size: .bits256)`).
+Every key in the table is 32 random bytes from the system's secure random source
+(`SymmetricKey(size: .bits256)`). A passkey kept in Didji is a P-256 key pair made by CryptoKit
+(`P256.Signing.PrivateKey()`), for websites to check a sign-in against; its private half is kept inside
+its record (kind 4), sealed as every record is.
 
 | Key | Seals | Lives |
 |---|---|---|
 | Vault key | every record | the person's iCloud Keychain, synchronised to their devices |
-| Kit key | nothing directly: wraps a copy of the vault key and each backup's key | printed on the recovery kit |
-| Backup key | one backup | inside that backup, wrapped twice (section 5) |
-| Space key | what is shared with one person | the vault (sealed), and the sharing code given to that person |
+| Kit key | nothing directly: wraps a copy of the vault key, and the key of each backup made where the device knew that kit | printed on the recovery kit |
+| Backup key | one backup | inside that backup, wrapped under the vault key and, where the device making it knew the kit, under the kit key (section 5) |
+| Space key | what is shared with one person, and the keys of the lists and medicines shared with them | the vault (sealed), and the sharing code given to that person |
+| Shared list key | one list shared with one or more people: its things, what is done and their files (kinds 36, 37, 41, 42) | the vault, sealed in the list's own record (kind 31); and each person on the list, inside their space, under its space key |
+| Medicines key | one person's medicines shared with one or more people, and what happened with them (kinds 43, 44) | as a shared list's key |
+| Signal key | nothing: it makes the medicine signal's tokens (section 7) | beside that person's medicines key, and given with it |
 | Watch key | the records put on an Apple Watch | the watch and its paired iPhone, never synchronised |
 | Emergency key | the emergency copy | one device, never synchronised |
+| Medicine window key | one phone's prepared medicine reminders | one device, never synchronised |
 
 **Key ID**: the first 6 bytes of SHA-256 over the key, as 12 lowercase hex characters. Not secret.
 Each sealed record carries the Key ID of the key that sealed it, so a record under another key is
@@ -56,7 +62,15 @@ list of contents, 12 photo details, 13 photo thumbnail, 14 photo piece, 15 album
 connection, 17 to 20 a shared record, document details, document bytes and passkey, 21 a shared
 space's list, 22 a reply to an invitation, 23 a record's earlier version, 24 text read from
 documents, 25 a password AutoFill held, 26 when records were used, 27 downloaded website lists, 28 a
-room, box or move, 29 the access log, 30 a change to a shared record.
+room, box or move, 29 the access log, 30 a change to a shared record, 31 a list, 32 one thing on a
+list, 33 one thing done, 34 what has been bought before, 35 a shared space's owner's card, 36 one thing
+on a shared list, 37 one thing done on a shared list, 38 something that happened with a person's medicines
+(a dose taken or skipped, a fill of the pill box, a change to the supply, a note), 39 a file's details on a
+thing on a list (its parent the thing), 40 a file's bytes on a thing on a list (no parent, written once), 41
+and 42 the same two on a shared list's thing, under the list's own key, 43 a person's shared medicine (or
+their day, or who is told), and 44 something that happened with them, both under the share's own key and
+bound to the share as their parent, and 45 which people's shared medicines this device has shown, so it can
+say when one has gone (this device's own note, under the vault key, never in iCloud or a backup).
 
 What the context covers: kind, id, parent, revision, and a chunk's place. What it does not: the
 record's created and changed dates and its Key ID, which sit beside the seal. The revision gives
@@ -133,19 +147,41 @@ kinds:  1 the JSON backup (no header) | 2 the sealed list of the media that foll
         | 5 one piece of a photo or video
 ```
 
-**The JSON** (format 6) holds the records, each with its id, revision, dates, Key ID and sealed
-payload; `keys`; and `manifest`, the sealed list of contents.
+**The JSON** (format 9; format 8 is the same without `listFiles`, format 7 without `medicineEvents`, the
+medicine history's records, as well, and format 6 without the four lists of list records too) holds the
+records, each with its id, revision, dates, Key ID and sealed payload; `keys`; and `manifest`, the sealed
+list of contents.
+
+**`listFiles`** (format 9): the files on things on lists, each with its id, `thingID` (the thing or done
+line it is on), revision, dates, Key ID, `sealedMetadata` (kind 39, parent the thing, the file's revision)
+and `sealedData` (kind 40, no parent, revision 0). The list of contents names both halves, each with the
+thing as its parent and the file's revision, so neither can be moved onto another thing in the file.
 
 **The backup key**, made fresh for each backup, seals every record in it (section 4). It is carried
-twice in `keys`, each a key wrap (below): `forVault` under the vault key (purpose 3), and `forKit`
-under the kit key current that day (purpose 4), with `kitID`. So the kit of that day opens that
-backup and nothing else: never the vault, never a later backup.
+in `keys` as key wraps (below): `forVault` under the vault key (purpose 3), always; and `forKit` under
+the kit key current that day (purpose 4), with `kitID`, where the device making the backup knows that
+kit. A vault whose only kit is its first (the vault key itself, section 6) has no `forKit`: that kit
+opens `forVault`. `firstKitRetired` true says the vault had replaced its first kit by then, so that
+code opens the backup no longer. So the kit of that day opens that backup and nothing else: never the
+vault, never a later backup.
 
 **The lists**: `manifest` (the record list, context kind 11, the backup's id, revision 1) and the
 container's frame 2 (the media list, revision 2), each sealed under the backup key, name every sealed
 blob in the file: kind, id, parent, piece index, revision, dates, Key ID and the SHA-256 of the sealed
 bytes. A reader refuses the whole file if anything is added, removed, duplicated or changed, before
-opening any of it. A format 6 backup without its list is refused.
+opening any of it. A backup of format 6 or later without its list is refused.
+
+**What a backup carries as the vault held it.** The export moves every record to the backup key. One it
+cannot move, because it is under another vault's key, or names the vault's key and will not open, or
+names no key at all, is carried exactly as the vault held it, with its own Key ID, and the lists name it
+so; for a photograph or video, that may be a single damaged piece while the rest moved. A reader opens
+everything else and names what it left out; a photograph or video any part of which is carried is left
+out whole. Anything that names the backup's own key must open, or the file is refused. `didji-open` also
+leaves two things out of the records it writes, and says so in its summary: the settings record's
+`passcode.verifier.salt` and `.derived` (the Didji passcode's check, section 7), and a list record's
+`sharing.key` and `sharing.signalKey` (a shared list's or shared medicines' keys). Nothing written needs
+them; everything else in those records is written as it came. (Before format 6
+the backup's key is the vault's, and a record naming no key is opened with it.)
 
 **Key wraps** (`KeyWrap`): a 32-byte key sealed under another with AES-256-GCM, random nonce, combined
 form, and this authenticated data:
@@ -183,11 +219,29 @@ The printed square code holds `DIDJI-RECOVERY:` followed by the code.
   password AutoFill held. Only in memory or inside a sealed record.
 - **The emergency copy**: AES-256-GCM under its own key, random nonce, combined form, authenticated
   data `"didji-emergency-copy-1"`. Readable by anyone holding the unlocked phone, by design.
+- **The medicine window**: the next fourteen days of one phone's medicine reminders, already worded (a
+  person's name, and a time's own typed name, only where names are shown in reminders; never a
+  medicine's), so they can be topped up while
+  Didji is locked. AES-256-GCM under its own key, kept on that phone only and readable after its first
+  unlock since a restart; random nonce, combined form, authenticated data `"didji-medicine-window-1"`.
+- **The medicine signal**: a token left beside a tick on a person's shared medicines, so a helper's
+  phone can tell, while Didji is locked, that a time it was to check on was answered. It names nobody.
+  The first 16 bytes of HMAC-SHA256, under the share's 32-byte signal key, over these bytes, written as
+  32 lowercase hex characters:
+
+  ```
+  "didji-medicine-signal-1" | share id | 0x00 | time id | 0x00 | day | 0x00 | what
+  ```
+
+  All ASCII: the share's id and the time of day's id as UUID strings in lowercase with hyphens; the day as
+  the decimal number year, month and day (`20261211`); what happened as `answered` (taken, skipped, or
+  marked taken by a helper), `snoozed` or `nudged` (a helper's "Remind them"). A key of any other length
+  makes no token. Vector: `medicineSignal` in `vectors.json`.
 
 
 ## 8. Versions
 
-This document describes backup format 6, container version 1, seal formats 1 and 2, and key wrap
+This document describes backup format 9, container version 1, seal formats 1 and 2, and key wrap
 format 1. A later format raises its number under the same marker, so an older reader names it as
 newer and touches nothing. The test vectors (`Tests/DidjiSealTests/vectors.json`) and the fixture
 backup are tagged with the formats they hold and stay for good: every later Didji must still read

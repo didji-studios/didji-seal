@@ -7,7 +7,7 @@ that anyone can read it, check it against its test vectors, and open their own b
 - **SPEC.md**: every format, byte by byte.
 - **REVIEWING.md**: where we would attack our own code.
 - **SECURITY.md**: how to report a problem.
-- **CHANGELOG.md**: the versions. This is 1.0.0.
+- **CHANGELOG.md**: the versions. This is 1.1.0.
 - `Tests/DidjiSealTests/vectors.json`: the test vectors, made from the app's own code, with the cases
   every reader must refuse under `mustFail`.
 
@@ -38,8 +38,11 @@ swift build -c release --product didji-open
 
 It asks for your recovery kit's code (typed or pasted; it is not shown, and never lands in your
 shell's history), checks the backup is whole, and writes everything in it into the new folder: each
-record as readable JSON, each document and photograph as its own file. **That folder holds your
-vault unlocked**: keep it as safe as the kit, and delete it when done.
+record as readable JSON, each document and photograph as its own file. Anything the backup keeps
+under a key that is not its own (a vault part of the way through a change of key, or a damaged
+photograph) is left out and named, one line each. The Didji passcode's salt and derived bytes, and the
+keys of shared lists and shared medicines, are left out of the records written, and it says so. **That
+folder holds your vault unlocked**: keep it as safe as the kit, and delete it when done.
 
 `didji-open` only reads the backup and reaches no network. It links Foundation and CryptoKit and
 nothing else, which `otool -L .build/release/didji-open` shows. Building it yourself, as above, is

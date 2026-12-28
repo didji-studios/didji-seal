@@ -72,6 +72,18 @@
       "under" : "kit"
     }
   ],
+  "medicineSignal" : {
+    "day" : 20261211,
+    "key" : "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "share" : "11111111-2222-3333-4444-555555555555",
+    "source" : "Worked out from SPEC.md, section 7, with Python's hmac and hashlib, 13 December 2026; MedicineSignal.token gives the same.",
+    "time" : "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE",
+    "tokens" : {
+      "answered" : "d75e385614556d9f48408fd1083aede4",
+      "nudged" : "ad7c79a43fd1336e7eb7d0c0c9b14f08",
+      "snoozed" : "a3e80eaae141b6bf10a8ee48343e22d1"
+    }
+  },
   "mustFail" : [
     {
       "context" : "item",

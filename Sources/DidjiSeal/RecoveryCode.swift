@@ -184,8 +184,8 @@ public enum RecoveryCode {
         // 2026) is no longer read, since 16 November 2026. With kit keys, the
         // first eight groups of a kit's code are the kit key's own bytes, so
         // that reading turned a kit half typed into a different vault key,
-        // which Replace vault key then offered to install (the fourth code
-        // review, A70). No kit a customer holds has eight groups.
+        // which Replace vault key then offered to install.
+        // No kit a customer holds has eight groups.
         case 32 + checksumBytes:
             let keyBytes = Data(bytes.prefix(32))
             let given = Data(bytes.suffix(checksumBytes))

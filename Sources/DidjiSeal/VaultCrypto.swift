@@ -20,8 +20,8 @@ public enum VaultCryptoError: Error {
     /// Sealed in a form this build does not know: a later Didji wrote it.
     /// Its own case since 16 November 2026, so the vault says "needs a newer
     /// version" and not "may be damaged", which is false and offers no way
-    /// forward (the fourth code review, door 1, W1.2). A version that is
-    /// never updated will meet this the day a later one changes the seal.
+    /// forward. A version that is never updated will meet this the day a
+    /// later one changes the seal.
     case newerFormat
 }
 
@@ -31,9 +31,9 @@ public struct VaultCrypto: Sendable {
     /// Tries every record with this key whatever its Key ID says, so the
     /// label, which the seal does not authenticate, is judged only after
     /// the attempt to open. For the way out of a vault where nothing can be
-    /// changed alone, which must never remove a record that opens (the
-    /// fourth code review, A159); everything else refuses a record labelled
-    /// another key's before trying it.
+    /// changed alone, which must never remove a record that opens;
+    /// everything else refuses a record labelled another key's before
+    /// trying it.
     public let readsPastLabels: Bool
 
     public init(key: SymmetricKey) {
@@ -70,9 +70,8 @@ public struct VaultCrypto: Sendable {
     /// twice (once to list them in the manifest, once to write them), and both
     /// passes must produce what the manifest's digests describe. **A restore
     /// uses it too, under the vault's own key** (`BackupSealer.blob`, with the
-    /// vault as its target), which this comment denied until 16 November 2026
-    /// (the fourth code review, A83). That is sound all the same: a nonce
-    /// repeats only for the same key, context and plaintext, which gives the
+    /// vault as its target). That is sound: a nonce repeats only for the
+    /// same key, context and plaintext, which gives the
     /// same ciphertext and nothing else, so the one thing given away is that
     /// a record restored twice into one vault has the same bytes. Opened by `open(raw:recordFingerprint:context:)`
     /// like any bound blob. See docs/key-hierarchy-plan.md, section 4.
@@ -102,15 +101,14 @@ public struct VaultCrypto: Sendable {
         // A later Didji's form, said before the key is looked at: such a
         // record may be under a key of that Didji's own, and until 17
         // November 2026 that read as "locked with a different vault key",
-        // whose remedy (put the other key back) would have been the wrong
-        // one (the fourth code review, A136).
+        // whose remedy (put the other key back) would have been the wrong one.
         if Self.isLaterFormat(sealed) { throw VaultCryptoError.newerFormat }
         try checkFingerprint(recordFingerprint)
 
         guard let (format, body) = Self.boundBlob(sealed) else {
             // The form from before binding (16 September 2026): refused since
             // 25 November 2026, once the makers' devices, the only ones that
-            // ever held it, counted none left (docs/code-review.md, decision 1).
+            // ever held it, counted none left.
             throw VaultCryptoError.decryptionFailed
         }
         switch format {
@@ -236,7 +234,7 @@ public struct VaultCrypto: Sendable {
     /// Thrown before this build seals over a blob a later Didji sealed: the
     /// record's seal helpers each ask, so no save here (a star from a copy
     /// in memory read before the later Didji's arrived, say) can write over
-    /// what it could not have read (A136).
+    /// what it could not have read.
     public static func refuseToSealOver(_ stored: Data...) throws {
         for blob in stored where isLaterFormat(blob) { throw VaultCryptoError.newerFormat }
     }

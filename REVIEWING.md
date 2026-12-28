@@ -32,11 +32,15 @@ the Didji security document has the whole design, including where its protection
 
 7. **The backup's lists** (`BackupReader.compare`, and the app's own check). Attack: a file with
    records added, removed, reordered, duplicated or changed that still passes; photographs' pieces
-   moved between photographs or into another order.
+   moved between photographs or into another order. And what a reader leaves out: anything naming a
+   key other than the backup's is named and left out rather than refused (SPEC.md, section 5), so
+   attack a file that makes it leave out something that should open, or open what it should refuse.
 
 8. **`didji-open`** reads files people give it. Attack: a crafted backup that makes it write outside
    the folder it was given (file names come from the backup), read past the end of the file, or
-   allocate without bound.
+   allocate without bound. It leaves the Didji passcode's salt and derived bytes, and a shared list's
+   or shared medicines' key and signal key, out of the records it writes, and says so in its summary:
+   attack a record that makes it write one of them in the clear.
 
 What is not here, on purpose: where the vault key is kept (Apple's iCloud Keychain), the app's
 screens, and passkeys and sign-in codes, which are protocols Didji speaks to websites. The rule for
